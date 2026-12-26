@@ -18,7 +18,6 @@ const photos = {
   couple: "https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=1200&q=85",
   decor: "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1200&q=85",
   details: "https://images.unsplash.com/photo-1507504031003-b417219a0fde?auto=format&fit=crop&w=1200&q=85",
-  flowers: "https://images.unsplash.com/photo-1523438885200-e635ba2c371e?auto=format&fit=crop&w=1200&q=85",
 };
 
 const services = [
@@ -151,7 +150,7 @@ const addOns = [
 const faqs = [
   {
     question: "How can I enquire about a wedding booking?",
-    answer: "Fill in the enquiry form and contact Ayush Videography by phone. The team can discuss your requirements, availability and final quote.",
+    answer: "Fill in the enquiry form, generate your receipt and send the prepared SMS to Ayush Videography. The team can discuss your requirements, availability and final quote.",
   },
   {
     question: "Which locations do you cover?",
@@ -248,6 +247,8 @@ function App() {
   const [addonCategory, setAddonCategory] = useState("All");
   const [openFaq, setOpenFaq] = useState(0);
   const [notice, setNotice] = useState("");
+  const [receipt, setReceipt] = useState(null);
+
   const [booking, setBooking] = useState({
     name: "",
     phone: "",
@@ -272,6 +273,7 @@ function App() {
       const searchMatch = item.name
         .toLowerCase()
         .includes(addonSearch.toLowerCase());
+
       return categoryMatch && searchMatch;
     });
   }, [addonCategory, addonSearch]);
@@ -282,12 +284,22 @@ function App() {
       .reduce((total, item) => total + item.price, 0);
   }, [selectedAddOns]);
 
+  const selectedServices = useMemo(() => {
+    return addOns.filter((item) =>
+      selectedAddOns.includes(item.id)
+    );
+  }, [selectedAddOns]);
+
   const updateBooking = (event) => {
     const { name, value } = event.target;
+
     setBooking((previous) => ({
       ...previous,
       [name]: value,
     }));
+
+    setReceipt(null);
+    setNotice("");
   };
 
   const toggleAddOn = (id) => {
@@ -296,12 +308,17 @@ function App() {
         ? previous.filter((item) => item !== id)
         : [...previous, id]
     );
+
+    setReceipt(null);
+    setNotice("");
   };
 
   const closeMenu = () => setMenuOpen(false);
 
   const choosePackage = (name) => {
     setSelectedPackage(name);
+    setReceipt(null);
+
     document.getElementById("booking")?.scrollIntoView({
       behavior: "smooth",
     });
@@ -309,46 +326,105 @@ function App() {
 
   const enquireCustomPackage = () => {
     setSelectedPackage("Custom Package");
+    setReceipt(null);
+
     document.getElementById("booking")?.scrollIntoView({
       behavior: "smooth",
     });
   };
 
-  const submitBooking = async (event) => {
+  const submitBooking = (event) => {
     event.preventDefault();
 
-    const summary = [
-      "AYUSH VIDEOGRAPHY - BOOKING ENQUIRY",
-      `Name: ${booking.name}`,
-      `Customer phone: ${booking.phone}`,
-      `Event: ${booking.event}`,
-      `Date: ${booking.date}`,
-      `Location: ${booking.location}`,
-      `Package: ${selectedPackage}`,
-      `Additional message: ${booking.message || "Not provided"}`,
-      `Business contact: ${BUSINESS.phone}`,
-    ].join("\n");
+    const cleanName = booking.name.trim();
+    const cleanPhone = booking.phone.replace(/\D/g, "");
+    const cleanLocation = booking.location.trim();
 
-    let copied = false;
-
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(summary);
-        copied = true;
-      }
-    } catch {
-      copied = false;
+    if (cleanName.length < 2 || cleanName.length > 70) {
+      setNotice("Please enter a valid name (2–70 characters).");
+      return;
     }
 
-    setNotice(
-      copied
-        ? "Your enquiry details have been copied. Your phone app will open next."
-        : "Your phone app will open. Please share your enquiry details with the team."
+    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
+      setNotice("Please enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+
+    if (cleanLocation.length < 2 || cleanLocation.length > 100) {
+      setNotice("Please enter a valid event location.");
+      return;
+    }
+
+    if (booking.message.length > 500) {
+      setNotice("Please keep your additional message under 500 characters.");
+      return;
+    }
+
+    const packageDetails = packages.find(
+      (item) => item.name === selectedPackage
     );
 
-    window.setTimeout(() => {
-      window.location.href = BUSINESS.phoneLink;
-    }, 1200);
+    const packagePrice =
+      selectedPackage === "Custom Package"
+        ? customTotal
+        : packageDetails?.price || 0;
+
+    const receiptId = `AV-${Date.now().toString().slice(-8)}`;
+    const createdAt = new Date().toLocaleString("en-IN");
+
+    const serviceLines = selectedServices.length
+      ? selectedServices.map(
+          (item) => `${item.name} (${money(item.price)})`
+        )
+      : ["No additional services selected"];
+
+    const smsMessage = [
+      "AYUSH VIDEOGRAPHY - NEW ENQUIRY",
+      `ID: ${receiptId}`,
+      `Name: ${cleanName}`,
+      `Customer Phone: ${cleanPhone}`,
+      `Event: ${booking.event}`,
+      `Date: ${booking.date}`,
+      `Location: ${cleanLocation}`,
+      `Package: ${selectedPackage}`,
+      `Estimated Amount: ${money(packagePrice)}`,
+      "Additional Services:",
+      ...serviceLines,
+      `Requirements: ${booking.message.trim() || "Not provided"}`,
+      `Prepared: ${createdAt}`,
+      "Please contact the customer.",
+    ].join("\n");
+
+    const smsHref =
+      `sms:${BUSINESS.phone}?body=${encodeURIComponent(smsMessage)}`;
+
+    setReceipt({
+      id: receiptId,
+      createdAt,
+      customerName: cleanName,
+      customerPhone: cleanPhone,
+      event: booking.event,
+      date: booking.date,
+      location: cleanLocation,
+      packageName: selectedPackage,
+      packagePrice,
+      services: selectedServices,
+      message: booking.message.trim(),
+      smsHref,
+    });
+
+    setNotice("Your enquiry receipt is ready. Review the details below.");
+    
+    setTimeout(() => {
+      document.getElementById("enquiry-receipt")?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }, 150);
+  };
+
+  const printReceipt = () => {
+    window.print();
   };
 
   return (
@@ -357,11 +433,13 @@ function App() {
         <div className="intro-screen">
           <div className="intro-decoration intro-decoration-one" />
           <div className="intro-decoration intro-decoration-two" />
+
           <div className="intro-content">
             <span className="intro-overline">THE ART OF REMEMBERING</span>
             <div className="intro-monogram">A</div>
             <h1>AYUSH <em>VIDEOGRAPHY</em></h1>
             <p>WEDDINGS · STORIES · MEMORIES</p>
+
             <button
               className="intro-enter"
               type="button"
@@ -370,7 +448,8 @@ function App() {
               ENTER EXPERIENCE <span>↗</span>
             </button>
           </div>
-          <span className="intro-bottom">SIDRALLA · BIHAR</span>
+
+          <span className="intro-bottom">SIRDALLA · BIHAR</span>
         </div>
       )}
 
@@ -437,6 +516,7 @@ function App() {
               Thoughtful photography and cinematic films for the
               celebrations that matter most.
             </p>
+
             <div className="hero-buttons">
               <a className="primary-button" href="#booking">
                 Plan Your Event <span>↗</span>
@@ -449,21 +529,21 @@ function App() {
 
           <div className="hero-footer">
             <span>WEDDINGS · EVENTS · CELEBRATIONS</span>
-            <span>SIDRALLA, BIHAR</span>
+            <span>SIRDALLA, BIHAR</span>
           </div>
+
           <div className="hero-side-note">CAPTURED WITH CARE</div>
         </section>
 
         <section className="welcome-band">
           <span className="welcome-star">✳</span>
-          <p>
-            The day may pass. The photographs bring you back.
-          </p>
+          <p>The day may pass. The photographs bring you back.</p>
           <span className="welcome-star">✳</span>
         </section>
 
         <section className="about section-pad" id="about">
           <SectionLabel>01 — OUR STORY</SectionLabel>
+
           <div className="about-grid">
             <div>
               <p className="small-overline">A LITTLE ABOUT US</p>
@@ -473,6 +553,7 @@ function App() {
                 <em>Memories stay.</em>
               </h2>
             </div>
+
             <div className="about-copy">
               <p>
                 At Ayush Videography, we believe every celebration has
@@ -496,6 +577,7 @@ function App() {
               <img src={photos.details} alt="Wedding detail inspiration" />
               <span>THE LITTLE DETAILS MATTER</span>
             </div>
+
             <div className="about-note">
               <span className="gold-line" />
               <p className="about-quote">
@@ -511,6 +593,7 @@ function App() {
           <div className="camera-story-image">
             <img src={photos.wedding} alt="Wedding photography inspiration" />
           </div>
+
           <div className="camera-story-content">
             <SectionLabel>THE CAMERA STORY</SectionLabel>
             <p className="small-overline">MORE THAN JUST PICTURES</p>
@@ -532,15 +615,14 @@ function App() {
 
         <section className="services section-pad" id="services">
           <SectionLabel>02 — WHAT WE DO</SectionLabel>
+
           <div className="section-heading-row">
             <h2 className="section-title">
               Made for your
               <br />
               <em>special moments.</em>
             </h2>
-            <p>
-              Photography and films for celebrations, big and small.
-            </p>
+            <p>Photography and films for celebrations, big and small.</p>
           </div>
 
           <div className="service-grid">
@@ -566,6 +648,7 @@ function App() {
 
         <section className="process-section section-pad" id="process">
           <SectionLabel>03 — HOW IT WORKS</SectionLabel>
+
           <div className="section-heading-row">
             <h2 className="section-title">
               Simple steps.
@@ -577,6 +660,7 @@ function App() {
               start with a clear plan.
             </p>
           </div>
+
           <div className="process-grid">
             {steps.map((step) => (
               <article className="process-card" key={step.number}>
@@ -591,15 +675,14 @@ function App() {
 
         <section className="portfolio section-pad" id="portfolio">
           <SectionLabel>04 — VISUAL INSPIRATION</SectionLabel>
+
           <div className="section-heading-row">
             <h2 className="section-title">
               A feeling worth
               <br />
               <em>remembering.</em>
             </h2>
-            <p>
-              A glimpse of the wedding photography style we love.
-            </p>
+            <p>A glimpse of the wedding photography style we love.</p>
           </div>
 
           <div className="gallery-grid">
@@ -610,6 +693,7 @@ function App() {
                 <strong>The Celebration</strong>
               </figcaption>
             </figure>
+
             <div className="gallery-side">
               <figure className="gallery-detail">
                 <img src={photos.couple} alt="Wedding couple photography inspiration" />
@@ -618,6 +702,7 @@ function App() {
                   <strong>Beautiful Moments</strong>
                 </figcaption>
               </figure>
+
               <figure className="gallery-detail">
                 <img src={photos.decor} alt="Wedding decoration inspiration" />
                 <figcaption>
@@ -627,6 +712,7 @@ function App() {
               </figure>
             </div>
           </div>
+
           <p className="image-disclaimer">
             Sample reference images for design inspiration. These are
             not verified photographs of Ayush Videography's own work.
@@ -635,6 +721,7 @@ function App() {
 
         <section className="packages section-pad" id="packages">
           <SectionLabel>05 — PACKAGES</SectionLabel>
+
           <div className="section-heading-row">
             <h2 className="section-title">
               Choose what
@@ -656,18 +743,26 @@ function App() {
                 {item.popular && (
                   <span className="package-tag">POPULAR CHOICE</span>
                 )}
-                <p className="package-kicker">THE {item.name.toUpperCase()} COLLECTION</p>
+
+                <p className="package-kicker">
+                  THE {item.name.toUpperCase()} COLLECTION
+                </p>
+
                 <h3>{item.name}</h3>
                 <p className="package-subtitle">{item.subtitle}</p>
+
                 <div className="package-price">{money(item.price)}</div>
                 <span className="package-caption">Indicative estimate</span>
                 <p className="package-description">{item.description}</p>
+
                 <div className="package-divider" />
+
                 <ul>
                   {item.features.map((feature) => (
                     <li key={feature}><span>✓</span>{feature}</li>
                   ))}
                 </ul>
+
                 <button
                   type="button"
                   className="package-select"
@@ -678,6 +773,7 @@ function App() {
               </article>
             ))}
           </div>
+
           <p className="pricing-note">
             Prices are planning estimates, not confirmed offers. Please
             confirm coverage hours, deliverables, availability and final
@@ -687,23 +783,27 @@ function App() {
 
         <section className="booking section-pad" id="booking">
           <SectionLabel>06 — LET'S PLAN YOUR DAY</SectionLabel>
+
           <div className="booking-grid">
             <div className="booking-intro-column">
               <p className="small-overline">START A CONVERSATION</p>
+
               <h2 className="section-title">
                 Tell us about
                 <br />
                 <em>your celebration.</em>
               </h2>
+
               <p className="booking-intro">
-                Share a few details about your event. The team can
-                discuss your requirements, availability and pricing
-                over the phone.
+                Share a few details about your event. Generate your
+                enquiry receipt and send it to the team by SMS.
               </p>
+
               <div className="booking-contact">
                 <span>CALL AYUSH VIDEOGRAPHY</span>
                 <a href={BUSINESS.phoneLink}>{BUSINESS.phone}</a>
               </div>
+
               <div className="booking-side-note">
                 <span>✳</span>
                 <p>Every celebration begins with a conversation.</p>
@@ -715,6 +815,7 @@ function App() {
                 <span>BOOKING ENQUIRY</span>
                 <span>01 / 01</span>
               </div>
+
               <form onSubmit={submitBooking}>
                 <div className="form-grid">
                   <label className="form-field">
@@ -725,6 +826,8 @@ function App() {
                       onChange={updateBooking}
                       placeholder="Enter your full name"
                       autoComplete="name"
+                      minLength={2}
+                      maxLength={70}
                       required
                     />
                   </label>
@@ -734,10 +837,12 @@ function App() {
                     <input
                       name="phone"
                       type="tel"
+                      inputMode="numeric"
                       value={booking.phone}
                       onChange={updateBooking}
-                      placeholder="Enter your number"
+                      placeholder="10-digit mobile number"
                       autoComplete="tel"
+                      maxLength={15}
                       required
                     />
                   </label>
@@ -777,6 +882,7 @@ function App() {
                       value={booking.location}
                       onChange={updateBooking}
                       placeholder="Village, town or city"
+                      maxLength={100}
                       required
                     />
                   </label>
@@ -785,7 +891,11 @@ function App() {
                     Interested package
                     <select
                       value={selectedPackage}
-                      onChange={(event) => setSelectedPackage(event.target.value)}
+                      onChange={(event) => {
+                        setSelectedPackage(event.target.value);
+                        setReceipt(null);
+                        setNotice("");
+                      }}
                     >
                       {packages.map((item) => (
                         <option key={item.name} value={item.name}>
@@ -803,18 +913,23 @@ function App() {
                       rows="4"
                       value={booking.message}
                       onChange={updateBooking}
+                      maxLength={500}
                       placeholder="Share any special requirements..."
                     />
+                    <small className="character-count">
+                      {booking.message.length}/500 characters
+                    </small>
                   </label>
                 </div>
 
                 <div className="form-bottom">
                   <p>
-                    This form prepares an enquiry for a phone
-                    conversation. It does not confirm a booking.
+                    Review your information before generating your
+                    enquiry receipt. This does not confirm a booking.
                   </p>
+
                   <button type="submit" className="primary-button">
-                    Send Enquiry <span>↗</span>
+                    Generate Receipt <span>↗</span>
                   </button>
                 </div>
 
@@ -822,24 +937,139 @@ function App() {
                   <p className="notice" role="status">{notice}</p>
                 )}
               </form>
+
+              {receipt && (
+                <div className="enquiry-receipt" id="enquiry-receipt">
+                  <div className="receipt-top">
+                    <div>
+                      <span className="receipt-kicker">
+                        {BUSINESS.name.toUpperCase()}
+                      </span>
+                      <h3>Enquiry Receipt</h3>
+                      <p>Thank you for your interest.</p>
+                    </div>
+                    <span className="receipt-symbol">A</span>
+                  </div>
+
+                  <div className="receipt-id-row">
+                    <span>ENQUIRY REFERENCE</span>
+                    <strong>{receipt.id}</strong>
+                  </div>
+
+                  <div className="receipt-section">
+                    <h4>Customer Details</h4>
+                    <p>
+                      <span>Customer name</span>
+                      <strong>{receipt.customerName}</strong>
+                    </p>
+                    <p>
+                      <span>Customer phone</span>
+                      <strong>{receipt.customerPhone}</strong>
+                    </p>
+                  </div>
+
+                  <div className="receipt-section">
+                    <h4>Event Details</h4>
+                    <p>
+                      <span>Event type</span>
+                      <strong>{receipt.event}</strong>
+                    </p>
+                    <p>
+                      <span>Event date</span>
+                      <strong>{receipt.date}</strong>
+                    </p>
+                    <p>
+                      <span>Event location</span>
+                      <strong>{receipt.location}</strong>
+                    </p>
+                  </div>
+
+                  <div className="receipt-section">
+                    <h4>Package Details</h4>
+                    <p>
+                      <span>Selected package</span>
+                      <strong>{receipt.packageName}</strong>
+                    </p>
+                    <p>
+                      <span>Package estimate</span>
+                      <strong>{money(receipt.packagePrice)}</strong>
+                    </p>
+
+                    {receipt.services.length > 0 && (
+                      <div className="receipt-services">
+                        <span>Additional services</span>
+                        {receipt.services.map((item) => (
+                          <p key={item.id}>
+                            <span>{item.name}</span>
+                            <strong>{money(item.price)}</strong>
+                          </p>
+                        ))}
+                      </div>
+                    )}
+
+                    {receipt.message && (
+                      <div className="receipt-message">
+                        <span>Special requirements</span>
+                        <strong>{receipt.message}</strong>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="receipt-bottom">
+                    <span>Prepared: {receipt.createdAt}</span>
+                    <span>Business: {BUSINESS.phone}</span>
+                    <span>
+                      This is an enquiry receipt, not a confirmed booking
+                      or payment receipt.
+                    </span>
+                  </div>
+
+                  <div className="receipt-actions">
+                    <a
+                      className="primary-button receipt-send-button"
+                      href={receipt.smsHref}
+                    >
+                      Send Enquiry by SMS <span>↗</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      className="outline-button receipt-print-button"
+                      onClick={printReceipt}
+                    >
+                      Print / Save Receipt
+                    </button>
+                  </div>
+
+                  <p className="receipt-help">
+                    Your phone's SMS app will open with the business
+                    number and enquiry details. Review the message and
+                    press Send to deliver it to the owner.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </section>
 
         <section className="custom-package section-pad" id="custom-package">
           <SectionLabel>07 — BUILD YOUR OWN PACKAGE</SectionLabel>
+
           <div className="custom-layout">
             <div className="custom-intro">
               <p className="small-overline">MADE AROUND YOUR EVENT</p>
+
               <h2 className="section-title">
                 Your event.
                 <br />
                 <em>Your package.</em>
               </h2>
+
               <p>
                 Choose the additional services you want to discuss.
                 Your estimated total updates as you select items.
               </p>
+
               <div className="custom-base-card">
                 <span>Custom package base estimate</span>
                 <strong>{money(9999)}</strong>
@@ -895,9 +1125,13 @@ function App() {
                         <small>{item.category}</small>
                       </span>
                     </span>
-                    <strong className="addon-price">+ {money(item.price)}</strong>
+
+                    <strong className="addon-price">
+                      + {money(item.price)}
+                    </strong>
                   </label>
                 ))}
+
                 {filteredAddOns.length === 0 && (
                   <p className="no-addons">No matching services found.</p>
                 )}
@@ -930,15 +1164,19 @@ function App() {
 
         <section className="faq-section section-pad" id="faq">
           <SectionLabel>08 — COMMON QUESTIONS</SectionLabel>
+
           <div className="faq-layout">
             <div className="faq-heading">
               <p className="small-overline">A FEW ANSWERS</p>
+
               <h2 className="section-title">
                 Good to
                 <br />
                 <em>know.</em>
               </h2>
+
               <p>Still have questions? Contact the team directly.</p>
+
               <a href={BUSINESS.phoneLink} className="inline-link">
                 Call us ↗
               </a>
@@ -963,6 +1201,7 @@ function App() {
                       {openFaq === index ? "−" : "+"}
                     </span>
                   </button>
+
                   {openFaq === index && (
                     <p className="faq-answer">{faq.answer}</p>
                   )}
@@ -974,22 +1213,28 @@ function App() {
 
         <section className="contact-section section-pad" id="contact">
           <SectionLabel>09 — GET IN TOUCH</SectionLabel>
+
           <div className="contact-content">
             <p className="small-overline">LET'S TALK ABOUT YOUR DAY</p>
+
             <h2 className="section-title">
               Let's make something
               <br />
               <em>memorable together.</em>
             </h2>
+
             <p className="contact-description">
               Have an event coming up? Get in touch to discuss your
               requirements and check availability.
             </p>
+
             <div className="contact-actions">
               <a className="primary-button" href={BUSINESS.phoneLink}>
                 Call {BUSINESS.phone} <span>↗</span>
               </a>
+
               <InstagramLink />
+
               <a
                 className="outline-button"
                 href={BUSINESS.map}
@@ -1006,12 +1251,18 @@ function App() {
               <span>PHONE</span>
               <a href={BUSINESS.phoneLink}>{BUSINESS.phone}</a>
             </div>
+
             <div>
               <span>LOCATION</span>
-              <a href={BUSINESS.map} target="_blank" rel="noopener noreferrer">
+              <a
+                href={BUSINESS.map}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {BUSINESS.address}
               </a>
             </div>
+
             <div>
               <span>SERVICE AREA</span>
               <p>{BUSINESS.areas}</p>
@@ -1030,10 +1281,12 @@ function App() {
                 <small>VIDEOGRAPHY</small>
               </span>
             </a>
+
             <p>
               Keeping your celebrations close, one photograph and
               one film at a time.
             </p>
+
             <InstagramLink />
           </div>
 
@@ -1057,10 +1310,18 @@ function App() {
           <div className="footer-column">
             <h3>Find Us</h3>
             <a href={BUSINESS.phoneLink}>{BUSINESS.phone}</a>
-            <a href={BUSINESS.map} target="_blank" rel="noopener noreferrer">
+            <a
+              href={BUSINESS.map}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Sirdalla, Bihar
             </a>
-            <a href={BUSINESS.instagram} target="_blank" rel="noopener noreferrer">
+            <a
+              href={BUSINESS.instagram}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Instagram ↗
             </a>
           </div>
