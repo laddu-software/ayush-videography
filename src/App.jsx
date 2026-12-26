@@ -1,1031 +1,1082 @@
-import { useMemo, useState } from "react";
+
+import React, { useMemo, useState } from "react";
 import "./App.css";
 
-const PHONE = "8434034498";
-const PHONE_LINK = `tel:${PHONE}`;
+const BUSINESS = {
+  name: "Ayush Videography",
+  phone: "8434034498",
+  phoneLink: "tel:8434034498",
+  instagram: "https://www.instagram.com/a.s.videography027/",
+  address: "SH 70, Sirdalla, Bihar 805127",
+  map: "https://www.google.com/maps/search/?api=1&query=SH+70%2C+Sirdalla%2C+Bihar+805127",
+  areas: "Nawada · Gaya · Bihar",
+};
 
-const MAP_URL =
-  "https://www.google.com/maps/search/?api=1&query=SH+70%2C+Sirdalla%2C+Bihar+805127";
-
-const socialLinks = {
-  instagram: "#",
-  facebook: "#",
-  youtube: "#",
+const photos = {
+  hero: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1800&q=90",
+  wedding: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=85",
+  couple: "https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=1200&q=85",
+  decor: "https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1200&q=85",
+  details: "https://images.unsplash.com/photo-1507504031003-b417219a0fde?auto=format&fit=crop&w=1200&q=85",
+  flowers: "https://images.unsplash.com/photo-1523438885200-e635ba2c371e?auto=format&fit=crop&w=1200&q=85",
 };
 
 const services = [
   {
     number: "01",
-    title: "Wedding",
-    text: "Elegant photography and cinematic wedding films designed around your celebration.",
-    icon: "rings",
+    icon: "◈",
+    title: "Wedding Photography",
+    description: "Preserving the emotions, traditions and beautiful details of your wedding day.",
   },
   {
     number: "02",
-    title: "Pre-Wedding",
-    text: "Creative couple-focused storytelling with locations, movement and cinematic frames.",
-    icon: "spark",
+    icon: "▶",
+    title: "Cinematic Wedding Films",
+    description: "A thoughtfully edited film that brings your celebration back to life.",
   },
   {
     number: "03",
-    title: "Birthday",
-    text: "Bright event coverage for birthdays, family celebrations and special moments.",
-    icon: "cake",
+    icon: "♡",
+    title: "Pre-Wedding Shoots",
+    description: "Creative couple photography in locations that feel special to you.",
   },
   {
     number: "04",
-    title: "Events",
-    text: "Professional coverage for functions, gatherings, launches and local events.",
-    icon: "event",
+    icon: "✦",
+    title: "Birthday Photography",
+    description: "Memories of birthdays, family gatherings and personal celebrations.",
   },
   {
     number: "05",
-    title: "Drone",
-    text: "Aerial perspectives that add scale and cinematic movement to your event film.",
-    icon: "drone",
+    icon: "⌁",
+    title: "Event Coverage",
+    description: "Photography and video coverage for special occasions and functions.",
   },
   {
     number: "06",
-    title: "Editing",
-    text: "Photo finishing, colour grading, reels and cinematic edits prepared for sharing.",
-    icon: "edit",
+    icon: "⌖",
+    title: "Drone Coverage",
+    description: "Aerial views for selected events, subject to permissions and conditions.",
   },
 ];
 
 const packages = [
   {
     name: "Classic",
-    price: 7999,
-    label: "Essential coverage",
-    features: ["Event photography", "Edited photo selection", "Basic video coverage"],
+    price: 14999,
+    subtitle: "Simple moments, beautifully captured.",
+    description: "A starting option for smaller celebrations.",
+    features: [
+      "Event photography",
+      "Selected edited photographs",
+      "Basic video coverage",
+      "Digital delivery",
+    ],
   },
   {
     name: "Premium",
-    price: 14999,
-    label: "Most selected",
-    features: ["Photography + video", "Highlight film", "Social-ready reel"],
+    price: 27999,
+    subtitle: "A complete celebration story.",
+    description: "For customers looking for photography and film coverage.",
+    features: [
+      "Photography coverage",
+      "Cinematic highlight film",
+      "Edited photographs",
+      "Event video coverage",
+      "Digital delivery",
+    ],
+    popular: true,
   },
   {
     name: "Cinematic",
-    price: 24999,
-    label: "Full storytelling",
-    features: ["Extended coverage", "Cinematic film", "Advanced editing"],
-  },
-];
-
-const packageSections = [
-  {
-    title: "Coverage & Time",
-    items: [
-      ["extra-hour", "Extra hour coverage", 1500],
-      ["half-day", "Half-day coverage", 5000],
-      ["full-day", "Full-day coverage", 9000],
-      ["second-photo", "Second photographer", 3500],
-      ["consultation", "Pre-event consultation", 500],
-      ["night", "Night coverage", 2000],
-    ],
-  },
-  {
-    title: "Photography",
-    items: [
-      ["150-photos", "150 edited photos", 2500],
-      ["300-photos", "300 edited photos", 4500],
-      ["500-photos", "500 edited photos", 7000],
-      ["family", "Family portrait session", 1500],
-      ["couple", "Couple portrait session", 2000],
-      ["instant", "Instant preview selection", 1000],
-      ["print-ready", "Print-ready photo set", 1000],
-    ],
-  },
-  {
-    title: "Videography",
-    items: [
-      ["full-hd", "Full HD event film", 4000],
-      ["4k-film", "4K event film", 7000],
-      ["highlight", "Highlight film", 4500],
-      ["ceremony", "Full ceremony film", 5000],
-      ["live-clips", "Live event clips", 2500],
-      ["social-reel", "Social media reel", 1500],
-      ["same-day", "Same-day teaser", 2500],
-    ],
-  },
-  {
-    title: "Cinematic & Drone",
-    items: [
-      ["teaser", "30-second cinematic teaser", 1000],
-      ["reel-60", "60-second cinematic reel", 1500],
-      ["reel-90", "90-second cinematic reel", 2000],
-      ["drone", "Drone coverage", 4000],
-      ["aerial", "Aerial highlight", 2500],
-      ["cinematic-intro", "Cinematic intro sequence", 2000],
-    ],
-  },
-  {
-    title: "Editing & Social",
-    items: [
-      ["slow-motion", "Slow-motion edit", 1500],
-      ["motion-title", "Motion title graphics", 1000],
-      ["colour", "Professional colour grading", 1500],
-      ["retouching", "Photo retouching", 1500],
-      ["advanced-edit", "Advanced video edit", 3000],
-      ["social-pack", "Social media content pack", 2500],
-    ],
-  },
-  {
-    title: "Albums, Gifts & Delivery",
-    items: [
-      ["express", "Express delivery", 2500],
-      ["photobook", "Premium photo book", 5000],
-      ["usb", "Custom USB presentation box", 2000],
-      ["gift", "Gift presentation box", 1500],
-      ["prints", "Extra photo prints", 1000],
-      ["gallery", "Online gallery setup", 1000],
+    price: 44999,
+    subtitle: "More creative coverage for your day.",
+    description: "An extended package to discuss for larger events.",
+    features: [
+      "Extended event coverage",
+      "Cinematic highlight film",
+      "Photography coverage",
+      "Creative video editing",
+      "Digital delivery",
     ],
   },
 ];
 
-const portfolioCards = [
-  {
-    title: "Wedding Story",
-    category: "PHOTOGRAPHY",
-    visual: "wedding",
-  },
-  {
-    title: "Event Motion",
-    category: "VIDEOGRAPHY",
-    visual: "event",
-  },
-  {
-    title: "Aerial View",
-    category: "DRONE",
-    visual: "drone",
-  },
-  {
-    title: "Reel Studio",
-    category: "EDITING",
-    visual: "reel",
-  },
-];
+const addOns = [
+  ["Photography", "Extra photographer", 3500],
+  ["Photography", "Additional candid coverage", 4500],
+  ["Photography", "Traditional photography", 3000],
+  ["Photography", "Family portrait session", 1500],
+  ["Photography", "Couple portrait session", 2000],
+  ["Photography", "Additional event coverage", 2500],
+  ["Photography", "Pre-wedding shoot", 4999],
+  ["Photography", "Post-wedding shoot", 3999],
+  ["Photography", "Engagement photography", 2999],
+  ["Photography", "Haldi photography", 2499],
+  ["Photography", "Mehendi photography", 2499],
+  ["Photography", "Reception photography", 2999],
+  ["Video", "Cinematic highlight film", 4500],
+  ["Video", "Full event video", 3500],
+  ["Video", "Short social media reel", 1500],
+  ["Video", "Wedding teaser", 1999],
+  ["Video", "Long-form wedding film", 5000],
+  ["Video", "Same-day edit enquiry", 3500],
+  ["Video", "Documentary-style edit", 3000],
+  ["Video", "Additional camera coverage", 3000],
+  ["Special Coverage", "Drone coverage", 3999],
+  ["Special Coverage", "Venue aerial shots", 2500],
+  ["Special Coverage", "Entry coverage", 2000],
+  ["Special Coverage", "Stage coverage", 2000],
+  ["Special Coverage", "Live event stream enquiry", 5000],
+  ["Albums & Prints", "Printed photo album", 2999],
+  ["Albums & Prints", "Premium photo album", 4999],
+  ["Albums & Prints", "Photo frame", 999],
+  ["Albums & Prints", "Large wall print", 1499],
+  ["Albums & Prints", "Mini photo book", 1499],
+  ["Editing", "Advanced colour grading", 1500],
+  ["Editing", "Photo retouching set", 1200],
+  ["Editing", "Additional video edit", 2000],
+  ["Editing", "Music-based highlight edit", 1800],
+  ["Editing", "Custom title design", 1000],
+  ["Other", "Extra delivery copy", 500],
+  ["Other", "Travel arrangement enquiry", 1000],
+  ["Other", "Custom service request", 1000],
+].map(([category, name, price], index) => ({
+  id: `addon-${index + 1}`,
+  category,
+  name,
+  price,
+}));
 
 const faqs = [
   {
-    q: "Are the prices fixed?",
-    a: "The displayed prices are starting estimates. Final pricing can change according to event duration, location, coverage, crew requirements and selected options.",
+    question: "How can I enquire about a wedding booking?",
+    answer: "Fill in the enquiry form and contact Ayush Videography by phone. The team can discuss your requirements, availability and final quote.",
   },
   {
-    q: "Can I create a custom package?",
-    a: "Yes. Choose the services you need in the Custom Package Builder. You can add or remove options and see the estimated total before calling.",
+    question: "Which locations do you cover?",
+    answer: "The service area includes Nawada, Gaya and other locations in Bihar. Share your event location to discuss travel and availability.",
   },
   {
-    q: "How do I select my event date?",
-    a: "Choose your preferred date in the booking section or Custom Package Builder. The date is a request until availability is confirmed by the team.",
+    question: "Can I request a custom package?",
+    answer: "Yes. Select the services you are interested in using the custom package builder and contact the team for a final quote.",
   },
   {
-    q: "How do I book by phone?",
-    a: "Select a package and date, then use Book Now. Your package summary is copied when supported and the phone dialer opens for a direct conversation.",
+    question: "Are the displayed prices final?",
+    answer: "No. They are indicative estimates for planning. Confirm the final price, coverage hours and deliverables directly with the business.",
   },
   {
-    q: "How can I reach the location by road?",
-    a: "Use the Location button to open Google Maps for SH 70, Sirdalla, Bihar 805127.",
+    question: "Can I book pre-wedding photography?",
+    answer: "You can enquire about pre-wedding photography using the booking form or by calling the business.",
   },
   {
-    q: "What services are available?",
-    a: "AYUSH VIDEOGRAPHY provides wedding, pre-wedding, birthday, event, drone and editing services.",
+    question: "Do you cover birthdays and family events?",
+    answer: "Birthday photography and event coverage are among the listed services. Contact the team to discuss the details.",
   },
   {
-    q: "Can I add or remove services?",
-    a: "Yes. The custom builder allows you to add and remove individual services before preparing your booking call.",
+    question: "How do I check availability?",
+    answer: "Call the business with your event date and location. Availability is confirmed directly by the team.",
   },
   {
-    q: "Does selecting a date confirm my booking?",
-    a: "No. Selecting a date creates a preferred-date request only. Final availability, scope and pricing are confirmed directly with AYUSH VIDEOGRAPHY.",
+    question: "How will I receive my photographs and videos?",
+    answer: "Digital delivery can be discussed with the team. Confirm the delivery format and expected timeline before booking.",
   },
 ];
 
-function formatPrice(value) {
-  return `₹${value.toLocaleString("en-IN")}`;
+const steps = [
+  {
+    number: "01",
+    title: "Tell us your plan",
+    description: "Share your event type, date, location and photography requirements.",
+  },
+  {
+    number: "02",
+    title: "Discuss your package",
+    description: "Talk through the coverage, services and budget that suit your event.",
+  },
+  {
+    number: "03",
+    title: "Confirm the details",
+    description: "Check availability, final pricing, deliverables and booking terms directly.",
+  },
+  {
+    number: "04",
+    title: "Enjoy your celebration",
+    description: "Let the team know the important moments and memories you want captured.",
+  },
+];
+
+const money = (amount) =>
+  `₹${Number(amount).toLocaleString("en-IN")}`;
+
+function InstagramIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="1" className="instagram-dot" />
+    </svg>
+  );
 }
 
-function VisualArt({ type = "camera" }) {
-  if (type === "camera") {
-    return (
-      <div className="art-camera">
-        <div className="camera-body">
-          <div className="camera-top" />
-          <div className="camera-screen">
-            <span>REC</span>
-            <i />
-          </div>
-          <div className="camera-lens">
-            <div className="lens-ring">
-              <div className="lens-core" />
-            </div>
-          </div>
-        </div>
-        <div className="art-orb orb-one" />
-        <div className="art-orb orb-two" />
-        <div className="art-ring ring-one" />
-      </div>
-    );
-  }
-
-  if (type === "wedding") {
-    return (
-      <div className="abstract-art wedding-art">
-        <span className="art-sun" />
-        <span className="art-ring-large" />
-        <span className="art-card" />
-        <span className="art-dot dot-a" />
-        <span className="art-dot dot-b" />
-      </div>
-    );
-  }
-
-  if (type === "event") {
-    return (
-      <div className="abstract-art event-art">
-        <span className="stage" />
-        <span className="light light-a" />
-        <span className="light light-b" />
-        <span className="light light-c" />
-        <span className="event-bar" />
-      </div>
-    );
-  }
-
-  if (type === "drone") {
-    return (
-      <div className="abstract-art drone-art">
-        <span className="drone-body" />
-        <span className="drone-arm arm-a" />
-        <span className="drone-arm arm-b" />
-        <span className="drone-prop prop-a" />
-        <span className="drone-prop prop-b" />
-        <span className="drone-prop prop-c" />
-        <span className="drone-prop prop-d" />
-      </div>
-    );
-  }
-
+function InstagramLink({ className = "" }) {
   return (
-    <div className="abstract-art reel-art">
-      <span className="reel-screen" />
-      <span className="reel-line line-a" />
-      <span className="reel-line line-b" />
-      <span className="reel-play">▶</span>
-    </div>
+    <a
+      className={`instagram-link ${className}`}
+      href={BUSINESS.instagram}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Open Ayush Videography Instagram profile"
+    >
+      <InstagramIcon />
+      <span>Instagram</span>
+      <span className="external-arrow">↗</span>
+    </a>
   );
+}
+
+function SectionLabel({ children }) {
+  return <div className="section-label">{children}</div>;
 }
 
 function App() {
-  const [introDone, setIntroDone] = useState(false);
-  const [selectedDate, setSelectedDate] = useState("");
-  const [selectedOptions, setSelectedOptions] = useState([]);
+  const [introVisible, setIntroVisible] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [selectedPackage, setSelectedPackage] = useState("Premium");
+  const [selectedAddOns, setSelectedAddOns] = useState([]);
+  const [addonSearch, setAddonSearch] = useState("");
+  const [addonCategory, setAddonCategory] = useState("All");
   const [openFaq, setOpenFaq] = useState(0);
-  const [callMessage, setCallMessage] = useState("");
+  const [notice, setNotice] = useState("");
+  const [booking, setBooking] = useState({
+    name: "",
+    phone: "",
+    event: "Wedding",
+    date: "",
+    location: "",
+    message: "",
+  });
 
-  const allOptions = useMemo(
-    () =>
-      packageSections.flatMap((section) =>
-        section.items.map(([id, name, price]) => ({
-          id,
-          name,
-          price,
-          section: section.title,
-        }))
-      ),
-    []
-  );
+  const today = new Date();
+  const minDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+  const categories = [
+    "All",
+    ...new Set(addOns.map((item) => item.category)),
+  ];
+
+  const filteredAddOns = useMemo(() => {
+    return addOns.filter((item) => {
+      const categoryMatch =
+        addonCategory === "All" || item.category === addonCategory;
+      const searchMatch = item.name
+        .toLowerCase()
+        .includes(addonSearch.toLowerCase());
+      return categoryMatch && searchMatch;
+    });
+  }, [addonCategory, addonSearch]);
 
   const customTotal = useMemo(() => {
-    const addOns = allOptions
-      .filter((item) => selectedOptions.includes(item.id))
-      .reduce((sum, item) => sum + item.price, 0);
+    return 9999 + addOns
+      .filter((item) => selectedAddOns.includes(item.id))
+      .reduce((total, item) => total + item.price, 0);
+  }, [selectedAddOns]);
 
-    return 4999 + addOns;
-  }, [allOptions, selectedOptions]);
+  const updateBooking = (event) => {
+    const { name, value } = event.target;
+    setBooking((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  };
 
-  const toggleOption = (id) => {
-    setSelectedOptions((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id]
+  const toggleAddOn = (id) => {
+    setSelectedAddOns((previous) =>
+      previous.includes(id)
+        ? previous.filter((item) => item !== id)
+        : [...previous, id]
     );
   };
 
-  const buildSummary = (packageName, packagePrice) => {
-    const dateText = selectedDate
-      ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString("en-IN")
-      : "Preferred date not selected";
+  const closeMenu = () => setMenuOpen(false);
 
-    const selectedNames = allOptions
-      .filter((item) => selectedOptions.includes(item.id))
-      .map((item) => `• ${item.name} — ${formatPrice(item.price)}`)
-      .join("\n");
-
-    return `AYUSH VIDEOGRAPHY — BOOKING REQUEST
-
-Package: ${packageName}
-Preferred Date: ${dateText}
-Estimated Price: ${formatPrice(packagePrice)}
-
-Selected Add-ons:
-${selectedNames || "• No additional options"}
-
-Location:
-SH 70, Sirdalla, Bihar 805127
-
-Please confirm availability and final pricing by phone.`;
+  const choosePackage = (name) => {
+    setSelectedPackage(name);
+    document.getElementById("booking")?.scrollIntoView({
+      behavior: "smooth",
+    });
   };
 
-  const callWithSummary = async (packageName, price) => {
-    if (!selectedDate) {
-      setCallMessage("Please select your preferred event date first.");
-      document
-        .getElementById("booking")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
+  const enquireCustomPackage = () => {
+    setSelectedPackage("Custom Package");
+    document.getElementById("booking")?.scrollIntoView({
+      behavior: "smooth",
+    });
+  };
 
-    const summary = buildSummary(packageName, price);
+  const submitBooking = async (event) => {
+    event.preventDefault();
+
+    const summary = [
+      "AYUSH VIDEOGRAPHY - BOOKING ENQUIRY",
+      `Name: ${booking.name}`,
+      `Customer phone: ${booking.phone}`,
+      `Event: ${booking.event}`,
+      `Date: ${booking.date}`,
+      `Location: ${booking.location}`,
+      `Package: ${selectedPackage}`,
+      `Additional message: ${booking.message || "Not provided"}`,
+      `Business contact: ${BUSINESS.phone}`,
+    ].join("\n");
+
+    let copied = false;
 
     try {
-      await navigator.clipboard.writeText(summary);
-      setCallMessage("Booking summary copied. Opening the call...");
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(summary);
+        copied = true;
+      }
     } catch {
-      setCallMessage("Opening the call. Please mention your package and date.");
+      copied = false;
     }
 
-    setTimeout(() => {
-      window.location.href = PHONE_LINK;
-    }, 450);
-  };
-
-  const handleCustomCall = () => {
-    if (!selectedDate) {
-      setCallMessage("Please select your preferred event date first.");
-      document
-        .getElementById("custom-package")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
-
-    const selectedNames = allOptions
-      .filter((item) => selectedOptions.includes(item.id))
-      .map((item) => `• ${item.name} — ${formatPrice(item.price)}`)
-      .join("\n");
-
-    const dateText = new Date(`${selectedDate}T00:00:00`).toLocaleDateString(
-      "en-IN"
+    setNotice(
+      copied
+        ? "Your enquiry details have been copied. Your phone app will open next."
+        : "Your phone app will open. Please share your enquiry details with the team."
     );
 
-    const summary = `AYUSH VIDEOGRAPHY — CUSTOM PACKAGE REQUEST
-
-Preferred Date: ${dateText}
-Custom Package Base: ₹4,999
-Estimated Total: ${formatPrice(customTotal)}
-
-Selected Options:
-${selectedNames || "• Base package only"}
-
-Location:
-SH 70, Sirdalla, Bihar 805127
-
-Please confirm availability and final quote by phone.`;
-
-    navigator.clipboard
-      ?.writeText(summary)
-      .catch(() => {});
-
-    setCallMessage("Custom package summary copied. Opening the call...");
-
-    setTimeout(() => {
-      window.location.href = PHONE_LINK;
-    }, 450);
+    window.setTimeout(() => {
+      window.location.href = BUSINESS.phoneLink;
+    }, 1200);
   };
-
-  if (!introDone) {
-    return (
-      <div className="intro-screen">
-        <div className="intro-grid" />
-        <div className="intro-glow intro-glow-a" />
-        <div className="intro-glow intro-glow-b" />
-
-        <div className="intro-frame">
-          <div className="intro-status">
-            <span className="rec-dot" />
-            CAPTURE MODE
-          </div>
-
-          <div className="intro-focus">
-            <span />
-            <span />
-            <span />
-            <span />
-            <div className="intro-focus-center">
-              <VisualArt type="camera" />
-            </div>
-          </div>
-
-          <div className="intro-copy">
-            <span className="eyebrow">PHOTO • FILM • STORY</span>
-            <h1>
-              AYUSH
-              <strong>VIDEOGRAPHY</strong>
-            </h1>
-            <p>Your Moments. Our Focus.</p>
-          </div>
-
-          <button
-            className="intro-enter"
-            onClick={() => setIntroDone(true)}
-          >
-            ENTER STUDIO <span>→</span>
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <main>
-      <header className="navbar">
-        <a className="brand" href="#home">
-          <span className="brand-mark">A</span>
-          <span>
-            <strong>AYUSH</strong>
+    <div className="website-shell">
+      {introVisible && (
+        <div className="intro-screen">
+          <div className="intro-decoration intro-decoration-one" />
+          <div className="intro-decoration intro-decoration-two" />
+          <div className="intro-content">
+            <span className="intro-overline">THE ART OF REMEMBERING</span>
+            <div className="intro-monogram">A</div>
+            <h1>AYUSH <em>VIDEOGRAPHY</em></h1>
+            <p>WEDDINGS · STORIES · MEMORIES</p>
+            <button
+              className="intro-enter"
+              type="button"
+              onClick={() => setIntroVisible(false)}
+            >
+              ENTER EXPERIENCE <span>↗</span>
+            </button>
+          </div>
+          <span className="intro-bottom">SIDRALLA · BIHAR</span>
+        </div>
+      )}
+
+      <div className="top-strip">
+        <span>WEDDING PHOTOGRAPHY & CINEMATIC FILMS</span>
+        <span>{BUSINESS.areas}</span>
+      </div>
+
+      <header className="site-header">
+        <a href="#home" className="brand" onClick={closeMenu}>
+          <span className="brand-icon">A</span>
+          <span className="brand-name">
+            AYUSH
             <small>VIDEOGRAPHY</small>
           </span>
         </a>
 
-        <nav>
-          <a href="#home">Home</a>
-          <a href="#about">About</a>
-          <a href="#services">Services</a>
-          <a href="#portfolio">Portfolio</a>
-          <a href="#custom-package">Custom</a>
-          <a href="#contact">Contact</a>
+        <button
+          type="button"
+          className={`menu-toggle ${menuOpen ? "active" : ""}`}
+          aria-label="Toggle navigation"
+          aria-expanded={menuOpen}
+          aria-controls="main-navigation"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <span />
+          <span />
+          <span />
+        </button>
+
+        <nav
+          id="main-navigation"
+          className={`navigation ${menuOpen ? "navigation-open" : ""}`}
+        >
+          <a href="#home" onClick={closeMenu}>Home</a>
+          <a href="#about" onClick={closeMenu}>About</a>
+          <a href="#services" onClick={closeMenu}>Services</a>
+          <a href="#portfolio" onClick={closeMenu}>Portfolio</a>
+          <a href="#packages" onClick={closeMenu}>Packages</a>
+          <a href="#booking" onClick={closeMenu}>Booking</a>
+          <a href="#custom-package" onClick={closeMenu}>Custom</a>
+          <a href="#contact" onClick={closeMenu}>Contact</a>
+          <InstagramLink className="mobile-instagram" />
         </nav>
 
-        <a className="nav-call" href={PHONE_LINK}>
-          Call Now
-        </a>
+        <a className="header-cta" href="#booking">Enquire Now ↗</a>
       </header>
 
-      <section className="hero" id="home">
-        <div className="hero-pattern" />
-        <div className="hero-left">
-          <div className="hero-label">
-            <span />
-            PHOTOGRAPHY • VIDEOGRAPHY
+      <main>
+        <section className="hero" id="home">
+          <div className="hero-image">
+            <img src={photos.hero} alt="Wedding celebration setting" />
           </div>
+          <div className="hero-overlay" />
 
-          <h1>
-            Your Moments.
-            <br />
-            <em>Our Focus.</em>
-          </h1>
-
-          <p className="hero-description">
-            Modern photography and cinematic videography for weddings,
-            celebrations, events and stories worth remembering.
-          </p>
-
-          <div className="hero-actions">
-            <a href="#booking" className="primary-button">
-              Book Your Date <span>↗</span>
-            </a>
-            <a href="#portfolio" className="secondary-button">
-              Explore Work
-            </a>
-          </div>
-
-          <div className="hero-meta">
-            <span>BASED IN BIHAR</span>
-            <span>•</span>
-            <span>EST. 2025</span>
-          </div>
-        </div>
-
-        <div className="hero-visual">
-          <div className="hero-visual-label label-top">REC / 4K</div>
-          <div className="hero-visual-label label-bottom">FOCUS 01</div>
-          <VisualArt type="camera" />
-
-          <div className="floating-card">
-            <span>06</span>
-            <div>
-              <strong>Core Services</strong>
-              <small>Photo • Film • Drone</small>
-            </div>
-          </div>
-        </div>
-
-        <div className="hero-scroll">SCROLL TO EXPLORE ↓</div>
-      </section>
-
-      <section className="brand-strip">
-        <span>WEDDINGS</span>
-        <i />
-        <span>EVENTS</span>
-        <i />
-        <span>PORTRAITS</span>
-        <i />
-        <span>DRONE</span>
-        <i />
-        <span>REELS</span>
-      </section>
-
-      <section className="section about-section" id="about">
-        <div className="section-label">01 / ABOUT US</div>
-
-        <div className="about-grid">
-          <div>
-            <p className="mini-label">AYUSH VIDEOGRAPHY</p>
-            <h2>
-              We capture
+          <div className="hero-content">
+            <p className="hero-eyebrow">EVERY MOMENT HAS A STORY</p>
+            <h1>
+              Your Moments.
               <br />
-              <span>the feeling.</span>
+              <em>Our Memories.</em>
+            </h1>
+            <p className="hero-text">
+              Thoughtful photography and cinematic films for the
+              celebrations that matter most.
+            </p>
+            <div className="hero-buttons">
+              <a className="primary-button" href="#booking">
+                Plan Your Event <span>↗</span>
+              </a>
+              <a className="hero-secondary" href="#portfolio">
+                Explore Our Work
+              </a>
+            </div>
+          </div>
+
+          <div className="hero-footer">
+            <span>WEDDINGS · EVENTS · CELEBRATIONS</span>
+            <span>SIDRALLA, BIHAR</span>
+          </div>
+          <div className="hero-side-note">CAPTURED WITH CARE</div>
+        </section>
+
+        <section className="welcome-band">
+          <span className="welcome-star">✳</span>
+          <p>
+            The day may pass. The photographs bring you back.
+          </p>
+          <span className="welcome-star">✳</span>
+        </section>
+
+        <section className="about section-pad" id="about">
+          <SectionLabel>01 — OUR STORY</SectionLabel>
+          <div className="about-grid">
+            <div>
+              <p className="small-overline">A LITTLE ABOUT US</p>
+              <h2 className="section-title">
+                Moments pass.
+                <br />
+                <em>Memories stay.</em>
+              </h2>
+            </div>
+            <div className="about-copy">
+              <p>
+                At Ayush Videography, we believe every celebration has
+                its own story. Our aim is to capture the important
+                moments, genuine emotions and beautiful details that
+                make your event memorable.
+              </p>
+              <p>
+                From weddings and pre-wedding shoots to birthdays and
+                family events, we work to create photographs and films
+                you can revisit for years.
+              </p>
+              <a className="inline-link" href="#services">
+                Discover our services ↗
+              </a>
+            </div>
+          </div>
+
+          <div className="about-bottom">
+            <div className="about-image">
+              <img src={photos.details} alt="Wedding detail inspiration" />
+              <span>THE LITTLE DETAILS MATTER</span>
+            </div>
+            <div className="about-note">
+              <span className="gold-line" />
+              <p className="about-quote">
+                “A photograph is a small window into a moment you never
+                want to forget.”
+              </p>
+              <span className="about-signature">Ayush Videography</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="camera-story section-pad">
+          <div className="camera-story-image">
+            <img src={photos.wedding} alt="Wedding photography inspiration" />
+          </div>
+          <div className="camera-story-content">
+            <SectionLabel>THE CAMERA STORY</SectionLabel>
+            <p className="small-overline">MORE THAN JUST PICTURES</p>
+            <h2 className="section-title">
+              A story in
+              <br />
+              <em>every frame.</em>
             </h2>
-          </div>
-
-          <div className="about-copy">
             <p>
-              AYUSH VIDEOGRAPHY is a photography and videography studio based
-              in Bihar, focused on weddings, pre-weddings, birthdays, events,
-              drone coverage and professional editing.
+              The laughter, the traditions, the decorations and the
+              little moments in between. We believe that every part
+              of a celebration deserves thoughtful attention.
             </p>
+            <a href="#portfolio" className="inline-link">
+              Explore visual inspiration ↗
+            </a>
+          </div>
+        </section>
 
+        <section className="services section-pad" id="services">
+          <SectionLabel>02 — WHAT WE DO</SectionLabel>
+          <div className="section-heading-row">
+            <h2 className="section-title">
+              Made for your
+              <br />
+              <em>special moments.</em>
+            </h2>
             <p>
-              Our approach combines clean photography, cinematic movement,
-              thoughtful editing and a simple client experience.
+              Photography and films for celebrations, big and small.
             </p>
-
-            <div className="about-labels">
-              <span>EST. 2025</span>
-              <span>BIHAR</span>
-              <span>PHOTO + FILM</span>
-              <span>2+ YEARS FIELD EXPERIENCE</span>
-            </div>
           </div>
-        </div>
 
-        <div className="about-stats">
-          <div>
-            <strong>06</strong>
-            <span>Core services</span>
-          </div>
-          <div>
-            <strong>38+</strong>
-            <span>Custom options</span>
-          </div>
-          <div>
-            <strong>01</strong>
-            <span>Direct booking line</span>
-          </div>
-          <div>
-            <strong>100%</strong>
-            <span>Client-focused process</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="camera-story">
-        <div className="camera-story-art">
-          <div className="story-frame">
-            <div className="story-rec">
-              <span />
-              REC
-            </div>
-
-            <div className="focus-box" />
-
-            <div className="story-camera">
-              <div className="story-camera-top" />
-              <div className="story-camera-lens">
-                <div />
-              </div>
-            </div>
-
-            <div className="story-light light-one" />
-            <div className="story-light light-two" />
-          </div>
-        </div>
-
-        <div className="camera-story-copy">
-          <span className="mini-label">OUR APPROACH</span>
-          <h2>
-            SEE IT.
-            <br />
-            <span>FEEL IT.</span>
-            <br />
-            KEEP IT.
-          </h2>
-          <p>
-            Every event has its own rhythm. We build the visual story around
-            the atmosphere, details and moments that make it yours.
-          </p>
-        </div>
-      </section>
-
-      <section className="section services-section" id="services">
-        <div className="section-heading">
-          <div>
-            <div className="section-label">02 / SERVICES</div>
-            <h2>Made for your moments.</h2>
-          </div>
-          <p>
-            Choose one service or combine several into a custom package.
-          </p>
-        </div>
-
-        <div className="service-grid">
-          {services.map((service) => (
-            <article className="service-card" key={service.number}>
-              <div className="service-top">
-                <span>{service.number}</span>
-                <div className={`service-icon icon-${service.icon}`}>
-                  <span />
-                  <span />
-                  <span />
+          <div className="service-grid">
+            {services.map((service) => (
+              <article className="service-card" key={service.number}>
+                <div className="service-card-top">
+                  <span className="service-number">{service.number}</span>
+                  <span className="service-icon">{service.icon}</span>
                 </div>
-              </div>
-
-              <h3>{service.title}</h3>
-              <p>{service.text}</p>
-
-              <span className="service-arrow">↗</span>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="section how-section">
-        <div className="section-label">03 / HOW IT WORKS</div>
-        <div className="section-heading simple-heading">
-          <h2>Simple from start to finish.</h2>
-          <p>Four clear steps. No complicated booking system.</p>
-        </div>
-
-        <div className="how-grid">
-          <article className="how-card">
-            <div className="how-art">
-              <span className="calendar-art">01</span>
-            </div>
-            <span className="how-number">01</span>
-            <h3>Choose your date</h3>
-            <p>Select the preferred event date and tell us what you need.</p>
-          </article>
-
-          <article className="how-card">
-            <div className="how-art">
-              <span className="package-art">+</span>
-              <i />
-              <i />
-            </div>
-            <span className="how-number">02</span>
-            <h3>Select your package</h3>
-            <p>Pick a ready package or build your own custom combination.</p>
-          </article>
-
-          <article className="how-card">
-            <div className="how-art">
-              <span className="phone-art">☎</span>
-              <i />
-            </div>
-            <span className="how-number">03</span>
-            <h3>Call the team</h3>
-            <p>Your booking summary is prepared for a direct phone discussion.</p>
-          </article>
-
-          <article className="how-card">
-            <div className="how-art">
-              <span className="check-art">✓</span>
-              <i />
-              <i />
-            </div>
-            <span className="how-number">04</span>
-            <h3>Confirm the details</h3>
-            <p>Availability, final scope and pricing are confirmed together.</p>
-          </article>
-        </div>
-      </section>
-
-      <section className="section portfolio-section" id="portfolio">
-        <div className="section-heading">
-          <div>
-            <div className="section-label">04 / PORTFOLIO</div>
-            <h2>Visual stories.</h2>
-          </div>
-          <p>
-            A clean visual showcase for your photography, films and creative
-            work.
-          </p>
-        </div>
-
-        <div className="portfolio-grid">
-          {portfolioCards.map((item, index) => (
-            <article className={`portfolio-card portfolio-${index}`} key={item.title}>
-              <VisualArt type={item.visual} />
-              <div className="portfolio-overlay">
-                <span>{item.category}</span>
-                <h3>{item.title}</h3>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="section packages-section" id="booking">
-        <div className="section-label">05 / PACKAGES</div>
-
-        <div className="booking-top">
-          <div>
-            <h2>Start with a package.</h2>
-            <p>
-              Choose your preferred date first, then select the package that
-              fits your event.
-            </p>
-          </div>
-
-          <div className="date-box">
-            <label htmlFor="package-date">Preferred event date</label>
-            <input
-              id="package-date"
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-            />
-          </div>
-        </div>
-
-        <div className="package-grid">
-          {packages.map((pkg) => (
-            <article
-              className={`package-card ${
-                pkg.name === "Premium" ? "featured-package" : ""
-              }`}
-              key={pkg.name}
-            >
-              <span className="package-label">{pkg.label}</span>
-              <h3>{pkg.name}</h3>
-              <div className="package-price">{formatPrice(pkg.price)}</div>
-
-              <ul>
-                {pkg.features.map((feature) => (
-                  <li key={feature}>✓ {feature}</li>
-                ))}
-              </ul>
-
-              <button
-                className="package-button"
-                onClick={() => callWithSummary(pkg.name, pkg.price)}
-              >
-                Book Now →
-              </button>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="custom-section" id="custom-package">
-        <div className="custom-header">
-          <div>
-            <div className="section-label">06 / CUSTOM PACKAGE</div>
-            <h2>Build it your way.</h2>
-            <p>
-              Start from ₹4,999 and add only the services you actually need.
-            </p>
-          </div>
-
-          <div className="custom-total">
-            <span>Estimated total</span>
-            <strong>{formatPrice(customTotal)}</strong>
-          </div>
-        </div>
-
-        <div className="custom-date-row">
-          <label htmlFor="custom-date">Preferred event date</label>
-          <input
-            id="custom-date"
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-          />
-        </div>
-
-        <div className="custom-builder">
-          <div className="builder-options">
-            {packageSections.map((section) => (
-              <div className="builder-section" key={section.title}>
-                <div className="builder-section-title">
-                  <span>{section.title}</span>
-                  <small>
-                    {section.items.length} options
-                  </small>
-                </div>
-
-                <div className="option-grid">
-                  {section.items.map(([id, name, price]) => {
-                    const selected = selectedOptions.includes(id);
-
-                    return (
-                      <button
-                        className={`option-card ${selected ? "selected" : ""}`}
-                        key={id}
-                        onClick={() => toggleOption(id)}
-                      >
-                        <span className="option-check">
-                          {selected ? "✓" : "+"}
-                        </span>
-
-                        <span className="option-info">
-                          <strong>{name}</strong>
-                          <small>{formatPrice(price)}</small>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                <h3>{service.title}</h3>
+                <p>{service.description}</p>
+                <a
+                  href="#booking"
+                  aria-label={`Enquire about ${service.title}`}
+                  className="service-arrow"
+                >
+                  ↗
+                </a>
+              </article>
             ))}
           </div>
+        </section>
 
-          <aside className="builder-summary">
-            <div className="summary-sticky">
-              <span className="summary-label">YOUR SELECTION</span>
-              <h3>Custom Package</h3>
+        <section className="process-section section-pad" id="process">
+          <SectionLabel>03 — HOW IT WORKS</SectionLabel>
+          <div className="section-heading-row">
+            <h2 className="section-title">
+              Simple steps.
+              <br />
+              <em>Beautiful memories.</em>
+            </h2>
+            <p>
+              From the first conversation to the final delivery,
+              start with a clear plan.
+            </p>
+          </div>
+          <div className="process-grid">
+            {steps.map((step) => (
+              <article className="process-card" key={step.number}>
+                <span className="process-number">{step.number}</span>
+                <span className="process-line" />
+                <h3>{step.title}</h3>
+                <p>{step.description}</p>
+              </article>
+            ))}
+          </div>
+        </section>
 
-              <div className="summary-base">
-                <span>Base package</span>
-                <strong>₹4,999</strong>
+        <section className="portfolio section-pad" id="portfolio">
+          <SectionLabel>04 — VISUAL INSPIRATION</SectionLabel>
+          <div className="section-heading-row">
+            <h2 className="section-title">
+              A feeling worth
+              <br />
+              <em>remembering.</em>
+            </h2>
+            <p>
+              A glimpse of the wedding photography style we love.
+            </p>
+          </div>
+
+          <div className="gallery-grid">
+            <figure className="gallery-main">
+              <img src={photos.hero} alt="Wedding venue inspiration" />
+              <figcaption>
+                <span>01</span>
+                <strong>The Celebration</strong>
+              </figcaption>
+            </figure>
+            <div className="gallery-side">
+              <figure className="gallery-detail">
+                <img src={photos.couple} alt="Wedding couple photography inspiration" />
+                <figcaption>
+                  <span>02</span>
+                  <strong>Beautiful Moments</strong>
+                </figcaption>
+              </figure>
+              <figure className="gallery-detail">
+                <img src={photos.decor} alt="Wedding decoration inspiration" />
+                <figcaption>
+                  <span>03</span>
+                  <strong>Little Details</strong>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+          <p className="image-disclaimer">
+            Sample reference images for design inspiration. These are
+            not verified photographs of Ayush Videography's own work.
+          </p>
+        </section>
+
+        <section className="packages section-pad" id="packages">
+          <SectionLabel>05 — PACKAGES</SectionLabel>
+          <div className="section-heading-row">
+            <h2 className="section-title">
+              Choose what
+              <br />
+              <em>feels right.</em>
+            </h2>
+            <p>
+              Starting estimates to help you plan. Final services and
+              pricing must be confirmed with the team.
+            </p>
+          </div>
+
+          <div className="package-grid">
+            {packages.map((item) => (
+              <article
+                className={`package-card ${item.popular ? "featured" : ""}`}
+                key={item.name}
+              >
+                {item.popular && (
+                  <span className="package-tag">POPULAR CHOICE</span>
+                )}
+                <p className="package-kicker">THE {item.name.toUpperCase()} COLLECTION</p>
+                <h3>{item.name}</h3>
+                <p className="package-subtitle">{item.subtitle}</p>
+                <div className="package-price">{money(item.price)}</div>
+                <span className="package-caption">Indicative estimate</span>
+                <p className="package-description">{item.description}</p>
+                <div className="package-divider" />
+                <ul>
+                  {item.features.map((feature) => (
+                    <li key={feature}><span>✓</span>{feature}</li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  className="package-select"
+                  onClick={() => choosePackage(item.name)}
+                >
+                  Select {item.name} <span>↗</span>
+                </button>
+              </article>
+            ))}
+          </div>
+          <p className="pricing-note">
+            Prices are planning estimates, not confirmed offers. Please
+            confirm coverage hours, deliverables, availability and final
+            pricing directly before booking.
+          </p>
+        </section>
+
+        <section className="booking section-pad" id="booking">
+          <SectionLabel>06 — LET'S PLAN YOUR DAY</SectionLabel>
+          <div className="booking-grid">
+            <div className="booking-intro-column">
+              <p className="small-overline">START A CONVERSATION</p>
+              <h2 className="section-title">
+                Tell us about
+                <br />
+                <em>your celebration.</em>
+              </h2>
+              <p className="booking-intro">
+                Share a few details about your event. The team can
+                discuss your requirements, availability and pricing
+                over the phone.
+              </p>
+              <div className="booking-contact">
+                <span>CALL AYUSH VIDEOGRAPHY</span>
+                <a href={BUSINESS.phoneLink}>{BUSINESS.phone}</a>
+              </div>
+              <div className="booking-side-note">
+                <span>✳</span>
+                <p>Every celebration begins with a conversation.</p>
+              </div>
+            </div>
+
+            <div className="booking-form-card">
+              <div className="form-card-heading">
+                <span>BOOKING ENQUIRY</span>
+                <span>01 / 01</span>
+              </div>
+              <form onSubmit={submitBooking}>
+                <div className="form-grid">
+                  <label className="form-field">
+                    Your name *
+                    <input
+                      name="name"
+                      value={booking.name}
+                      onChange={updateBooking}
+                      placeholder="Enter your full name"
+                      autoComplete="name"
+                      required
+                    />
+                  </label>
+
+                  <label className="form-field">
+                    Your phone number *
+                    <input
+                      name="phone"
+                      type="tel"
+                      value={booking.phone}
+                      onChange={updateBooking}
+                      placeholder="Enter your number"
+                      autoComplete="tel"
+                      required
+                    />
+                  </label>
+
+                  <label className="form-field">
+                    Event type *
+                    <select
+                      name="event"
+                      value={booking.event}
+                      onChange={updateBooking}
+                    >
+                      <option>Wedding</option>
+                      <option>Pre-Wedding</option>
+                      <option>Engagement</option>
+                      <option>Birthday</option>
+                      <option>Family Function</option>
+                      <option>Other Event</option>
+                    </select>
+                  </label>
+
+                  <label className="form-field">
+                    Event date *
+                    <input
+                      type="date"
+                      name="date"
+                      min={minDate}
+                      value={booking.date}
+                      onChange={updateBooking}
+                      required
+                    />
+                  </label>
+
+                  <label className="form-field full-field">
+                    Event location *
+                    <input
+                      name="location"
+                      value={booking.location}
+                      onChange={updateBooking}
+                      placeholder="Village, town or city"
+                      required
+                    />
+                  </label>
+
+                  <label className="form-field full-field">
+                    Interested package
+                    <select
+                      value={selectedPackage}
+                      onChange={(event) => setSelectedPackage(event.target.value)}
+                    >
+                      {packages.map((item) => (
+                        <option key={item.name} value={item.name}>
+                          {item.name} — {money(item.price)}
+                        </option>
+                      ))}
+                      <option value="Custom Package">Custom Package</option>
+                    </select>
+                  </label>
+
+                  <label className="form-field full-field">
+                    Tell us more (optional)
+                    <textarea
+                      name="message"
+                      rows="4"
+                      value={booking.message}
+                      onChange={updateBooking}
+                      placeholder="Share any special requirements..."
+                    />
+                  </label>
+                </div>
+
+                <div className="form-bottom">
+                  <p>
+                    This form prepares an enquiry for a phone
+                    conversation. It does not confirm a booking.
+                  </p>
+                  <button type="submit" className="primary-button">
+                    Send Enquiry <span>↗</span>
+                  </button>
+                </div>
+
+                {notice && (
+                  <p className="notice" role="status">{notice}</p>
+                )}
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section className="custom-package section-pad" id="custom-package">
+          <SectionLabel>07 — BUILD YOUR OWN PACKAGE</SectionLabel>
+          <div className="custom-layout">
+            <div className="custom-intro">
+              <p className="small-overline">MADE AROUND YOUR EVENT</p>
+              <h2 className="section-title">
+                Your event.
+                <br />
+                <em>Your package.</em>
+              </h2>
+              <p>
+                Choose the additional services you want to discuss.
+                Your estimated total updates as you select items.
+              </p>
+              <div className="custom-base-card">
+                <span>Custom package base estimate</span>
+                <strong>{money(9999)}</strong>
+                <small>Starting estimate before add-ons</small>
+              </div>
+            </div>
+
+            <div className="custom-builder">
+              <div className="builder-heading-row">
+                <div>
+                  <span className="builder-kicker">PACKAGE BUILDER</span>
+                  <h3>Choose your services</h3>
+                </div>
+                <span className="addon-count">
+                  {selectedAddOns.length} selected
+                </span>
               </div>
 
-              <div className="summary-selected">
-                {selectedOptions.length === 0 ? (
-                  <p>Select options to build your package.</p>
-                ) : (
-                  allOptions
-                    .filter((item) => selectedOptions.includes(item.id))
-                    .map((item) => (
-                      <div key={item.id}>
-                        <span>{item.name}</span>
-                        <strong>{formatPrice(item.price)}</strong>
-                      </div>
-                    ))
+              <div className="addon-search-wrap">
+                <input
+                  type="search"
+                  value={addonSearch}
+                  onChange={(event) => setAddonSearch(event.target.value)}
+                  placeholder="Search services..."
+                  aria-label="Search add-on services"
+                />
+              </div>
+
+              <div className="addon-categories" aria-label="Filter add-ons">
+                {categories.map((category) => (
+                  <button
+                    type="button"
+                    key={category}
+                    className={addonCategory === category ? "active" : ""}
+                    onClick={() => setAddonCategory(category)}
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
+
+              <div className="addon-list">
+                {filteredAddOns.map((item) => (
+                  <label className="addon-row" key={item.id}>
+                    <span className="addon-check-label">
+                      <input
+                        type="checkbox"
+                        checked={selectedAddOns.includes(item.id)}
+                        onChange={() => toggleAddOn(item.id)}
+                      />
+                      <span>
+                        <strong>{item.name}</strong>
+                        <small>{item.category}</small>
+                      </span>
+                    </span>
+                    <strong className="addon-price">+ {money(item.price)}</strong>
+                  </label>
+                ))}
+                {filteredAddOns.length === 0 && (
+                  <p className="no-addons">No matching services found.</p>
                 )}
               </div>
 
-              <div className="summary-total">
-                <span>Total estimate</span>
-                <strong>{formatPrice(customTotal)}</strong>
+              <div className="custom-total">
+                <div>
+                  <span>YOUR ESTIMATED TOTAL</span>
+                  <small>Base package + selected services</small>
+                </div>
+                <strong>{money(customTotal)}</strong>
               </div>
 
-              <button className="custom-call" onClick={handleCustomCall}>
-                Call About This Package ↗
-              </button>
+              <p className="estimate-note">
+                This is an indicative calculation only. Final availability,
+                services, taxes, travel and pricing must be confirmed
+                directly with Ayush Videography.
+              </p>
 
-              <small className="summary-note">
-                Nothing is saved on the website. Your selected details are
-                prepared temporarily for the phone conversation.
-              </small>
-            </div>
-          </aside>
-        </div>
-      </section>
-
-      <section className="section faq-section">
-        <div className="section-label">07 / FAQ</div>
-
-        <div className="faq-layout">
-          <div>
-            <h2>
-              Questions,
-              <br />
-              answered.
-            </h2>
-            <p>
-              Everything you need to know before contacting AYUSH VIDEOGRAPHY.
-            </p>
-          </div>
-
-          <div className="faq-list">
-            {faqs.map((faq, index) => (
               <button
-                className={`faq-item ${openFaq === index ? "open" : ""}`}
-                key={faq.q}
-                onClick={() => setOpenFaq(openFaq === index ? -1 : index)}
+                type="button"
+                className="primary-button custom-cta"
+                onClick={enquireCustomPackage}
               >
-                <div>
-                  <span>0{index + 1}</span>
-                  <strong>{faq.q}</strong>
-                </div>
-                <i>{openFaq === index ? "−" : "+"}</i>
-
-                {openFaq === index && <p>{faq.a}</p>}
+                Enquire About My Package <span>↗</span>
               </button>
-            ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="contact-section" id="contact">
-        <div className="contact-visual">
-          <VisualArt type="camera" />
-        </div>
+        <section className="faq-section section-pad" id="faq">
+          <SectionLabel>08 — COMMON QUESTIONS</SectionLabel>
+          <div className="faq-layout">
+            <div className="faq-heading">
+              <p className="small-overline">A FEW ANSWERS</p>
+              <h2 className="section-title">
+                Good to
+                <br />
+                <em>know.</em>
+              </h2>
+              <p>Still have questions? Contact the team directly.</p>
+              <a href={BUSINESS.phoneLink} className="inline-link">
+                Call us ↗
+              </a>
+            </div>
 
-        <div className="contact-content">
-          <span className="section-label">08 / CONTACT</span>
-          <h2>
-            Let's make
-            <br />
-            <span>something memorable.</span>
-          </h2>
+            <div className="faq-list">
+              {faqs.map((faq, index) => (
+                <article className="faq-item" key={faq.question}>
+                  <button
+                    type="button"
+                    className="faq-question"
+                    aria-expanded={openFaq === index}
+                    onClick={() =>
+                      setOpenFaq(openFaq === index ? -1 : index)
+                    }
+                  >
+                    <span className="faq-index">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span>{faq.question}</span>
+                    <span className="faq-plus">
+                      {openFaq === index ? "−" : "+"}
+                    </span>
+                  </button>
+                  {openFaq === index && (
+                    <p className="faq-answer">{faq.answer}</p>
+                  )}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
 
-          <p>
-            Tell us your date, event and coverage requirements. We will discuss
-            availability and the right package with you.
-          </p>
-
-          <div className="contact-actions">
-            <a className="primary-button" href={PHONE_LINK}>
-              Call {PHONE} <span>↗</span>
-            </a>
-
-            <a
-              className="secondary-button"
-              href={MAP_URL}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open Location
-            </a>
+        <section className="contact-section section-pad" id="contact">
+          <SectionLabel>09 — GET IN TOUCH</SectionLabel>
+          <div className="contact-content">
+            <p className="small-overline">LET'S TALK ABOUT YOUR DAY</p>
+            <h2 className="section-title">
+              Let's make something
+              <br />
+              <em>memorable together.</em>
+            </h2>
+            <p className="contact-description">
+              Have an event coming up? Get in touch to discuss your
+              requirements and check availability.
+            </p>
+            <div className="contact-actions">
+              <a className="primary-button" href={BUSINESS.phoneLink}>
+                Call {BUSINESS.phone} <span>↗</span>
+              </a>
+              <InstagramLink />
+              <a
+                className="outline-button"
+                href={BUSINESS.map}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View Location ↗
+              </a>
+            </div>
           </div>
 
           <div className="contact-details">
             <div>
-              <span>LOCATION</span>
-              <strong>SH 70, Sirdalla, Bihar 805127</strong>
-            </div>
-
-            <div>
               <span>PHONE</span>
-              <strong>{PHONE}</strong>
+              <a href={BUSINESS.phoneLink}>{BUSINESS.phone}</a>
             </div>
-
+            <div>
+              <span>LOCATION</span>
+              <a href={BUSINESS.map} target="_blank" rel="noopener noreferrer">
+                {BUSINESS.address}
+              </a>
+            </div>
             <div>
               <span>SERVICE AREA</span>
-              <strong>Nawada • Gaya • Bihar</strong>
+              <p>{BUSINESS.areas}</p>
             </div>
           </div>
-
-          <div className="social-links">
-            <span>SOCIAL</span>
-
-            <a href={socialLinks.instagram}>Instagram</a>
-            <a href={socialLinks.facebook}>Facebook</a>
-            <a href={socialLinks.youtube}>YouTube</a>
-          </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
       <footer className="footer">
-        <div className="footer-brand">
-          <span className="brand-mark">A</span>
-          <div>
-            <strong>AYUSH VIDEOGRAPHY</strong>
-            <small>Your Moments. Our Focus.</small>
+        <div className="footer-main">
+          <div className="footer-brand">
+            <a href="#home" className="brand">
+              <span className="brand-icon">A</span>
+              <span className="brand-name">
+                AYUSH
+                <small>VIDEOGRAPHY</small>
+              </span>
+            </a>
+            <p>
+              Keeping your celebrations close, one photograph and
+              one film at a time.
+            </p>
+            <InstagramLink />
+          </div>
+
+          <div className="footer-column">
+            <h3>Explore</h3>
+            <a href="#about">Our Story</a>
+            <a href="#services">Services</a>
+            <a href="#process">How It Works</a>
+            <a href="#portfolio">Portfolio</a>
+            <a href="#packages">Packages</a>
+          </div>
+
+          <div className="footer-column">
+            <h3>Plan</h3>
+            <a href="#booking">Booking Enquiry</a>
+            <a href="#custom-package">Custom Package</a>
+            <a href="#faq">FAQs</a>
+            <a href="#contact">Contact</a>
+          </div>
+
+          <div className="footer-column">
+            <h3>Find Us</h3>
+            <a href={BUSINESS.phoneLink}>{BUSINESS.phone}</a>
+            <a href={BUSINESS.map} target="_blank" rel="noopener noreferrer">
+              Sirdalla, Bihar
+            </a>
+            <a href={BUSINESS.instagram} target="_blank" rel="noopener noreferrer">
+              Instagram ↗
+            </a>
           </div>
         </div>
 
-        <div className="footer-links">
-          <a href="#home">Home</a>
-          <a href="#services">Services</a>
-          <a href="#portfolio">Portfolio</a>
-          <a href="#custom-package">Custom</a>
-          <a href="#contact">Contact</a>
-        </div>
-
-        <div className="footer-copy">
-          © 2025 AYUSH VIDEOGRAPHY. All rights reserved.
-          <br />
-          Prices are estimates and final availability/pricing is confirmed
-          directly.
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} Ayush Videography</span>
+          <span>WEDDINGS · STORIES · MEMORIES</span>
+          <a href="#home">Back to top ↑</a>
         </div>
       </footer>
 
-      {callMessage && (
-        <div className="call-notice">
-          <span>✓</span>
-          {callMessage}
-          <button onClick={() => setCallMessage("")}>×</button>
-        </div>
-      )}
-
-      <a className="mobile-call" href={PHONE_LINK}>
-        Call AYUSH VIDEOGRAPHY
+      <a className="mobile-call" href={BUSINESS.phoneLink}>
+        <span>☎</span> Call Ayush Videography
       </a>
-    </main>
+    </div>
   );
 }
 
